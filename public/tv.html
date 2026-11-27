@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>On-PC Totem | Painel para TV e Telões</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- TV & Totem Stylesheet -->
+  <link rel="stylesheet" href="/css/tv.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📺</text></svg>">
+</head>
+<body class="density-normal">
+
+  <!-- Barra Superior do Totem / TV -->
+  <header class="tv-header">
+    
+    <!-- Logo e Identificação -->
+    <div class="tv-brand">
+      <div class="tv-logo-pulse"></div>
+      <div class="tv-title">
+        ON-PC <span>TOTEM TV</span>
+      </div>
+    </div>
+
+    <!-- Relógio Central Digital -->
+    <div class="tv-clock-center">
+      <div class="tv-clock-time" id="tv-clock-time">--:--:--</div>
+      <div class="tv-clock-date" id="tv-clock-date">Carregando data...</div>
+    </div>
+
+    <!-- Contadores em Tempo Real & Controles -->
+    <div class="tv-header-right">
+      
+      <!-- Contadores de Status -->
+      <div class="tv-badges-group">
+        <div class="tv-pill tv-pill-total" id="tv-stat-total">0 Total</div>
+        <div class="tv-pill tv-pill-online" id="tv-stat-online">0 Ligados</div>
+        <div class="tv-pill tv-pill-offline" id="tv-stat-offline">0 Desligados</div>
+      </div>
+
+      <!-- Controles de Densidade e Tela Cheia -->
+      <div class="tv-controls">
+        <div class="tv-density-selector" title="Tamanho dos Ícones na TV">
+          <button class="tv-btn" data-density="dense" title="Alta Densidade: Ideal para dezenas de micros">Pequeno</button>
+          <button class="tv-btn active" data-density="normal" title="Densidade Normal">Médio</button>
+          <button class="tv-btn" data-density="large" title="Ícones Grandes">Grande</button>
+        </div>
+
+        <button class="tv-btn tv-btn-icon" id="btn-toggle-sound" title="Alternar Alertas Sonoros">
+          🔔
+        </button>
+
+        <button class="tv-btn" id="btn-fullscreen" title="Expandir para Tela Inteira da TV (F11)">
+          <span>⛶</span> Tela Cheia
+        </button>
+
+        <a href="/" class="tv-btn" title="Ir para o Painel Administrativo">
+          <span>⚙️</span> Painel
+        </a>
+      </div>
+
+    </div>
+
+  </header>
+
+  <!-- Área Principal: Grade de Computadores Acesos e Apagados -->
+  <main class="tv-main">
+    <div class="tv-grid" id="tv-grid">
+      <!-- Cards dos computadores serão gerados e atualizados aqui dinamicamente -->
+    </div>
+  </main>
+
+  <!-- Notificação Flutuante (Avisos de máquina ligando ou desligando) -->
+  <div class="tv-toast-alert" id="tv-toast"></div>
+
+  <!-- Barra Inferior de Diagnóstico e Conexão -->
+  <footer class="tv-footer">
+    <div class="tv-conn-status">
+      <span class="tv-conn-dot" id="tv-conn-dot"></span>
+      <span id="tv-conn-text">Conectando ao servidor...</span>
+    </div>
+    <div>
+      Modo Totem TV • Atualização automática em tempo real a cada 15 segundos
+    </div>
+  </footer>
+
+  <!-- Popover Flutuante com Métricas de Hardware (CPU, RAM, Disco, Temperatura) -->
+  <div class="tv-popover" id="tv-popover">
+    <div class="popover-header">
+      <div class="popover-title-row">
+        <span class="popover-name" id="pop-name">--</span>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="popover-badge online" id="pop-status">LIGADO</span>
+          <button class="popover-close-btn" id="pop-close" onclick="unpinAndHidePopover()" title="Fechar Detalhes">✕</button>
+        </div>
+      </div>
+      <div class="popover-sub" id="pop-sub">IP: -- • Usuário: --</div>
+    </div>
+
+    <div class="popover-metrics">
+      <!-- Processador / CPU -->
+      <div class="metric-row">
+        <div class="metric-header">
+          <span class="metric-label"><span class="metric-icon">⚡</span> Processador (CPU)</span>
+          <span class="metric-val" id="pop-cpu">0%</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar-fill bar-cpu" id="pop-cpu-bar" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Memória RAM -->
+      <div class="metric-row">
+        <div class="metric-header">
+          <span class="metric-label"><span class="metric-icon">🧠</span> Memória RAM</span>
+          <span class="metric-val" id="pop-ram">0%</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar-fill bar-ram" id="pop-ram-bar" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Armazenamento / HD C: -->
+      <div class="metric-row">
+        <div class="metric-header">
+          <span class="metric-label"><span class="metric-icon">💾</span> Armazenamento (HD C:)</span>
+          <span class="metric-val" id="pop-disk">--</span>
+        </div>
+        <div class="metric-bar-bg">
+          <div class="metric-bar-fill bar-disk" id="pop-disk-bar" style="width: 0%"></div>
+        </div>
+        <div class="metric-extra" id="pop-disk-free">--</div>
+      </div>
+
+      <!-- Temperatura & Uptime -->
+      <div class="popover-grid-2">
+        <div class="popover-mini-card">
+          <div class="mini-label">🌡️ Temperatura</div>
+          <div class="mini-val" id="pop-temp">--</div>
+        </div>
+        <div class="popover-mini-card">
+          <div class="mini-label">⏱️ Tempo Ligado</div>
+          <div class="mini-val" id="pop-uptime">--</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ações Rápidas: Ligar e Reiniciar -->
+    <div class="popover-action-buttons">
+      <button class="popover-act-btn btn-wake" id="pop-act-wake" onclick="triggerPopoverAction('wake')" title="Enviar sinal Wake-on-LAN para ligar a máquina">
+        <span>⚡</span> Ligar PC
+      </button>
+      <button class="popover-act-btn btn-restart" id="pop-act-restart" onclick="triggerPopoverAction('restart')" title="Reiniciar este computador">
+        <span>🔄</span> Reiniciar
+      </button>
+    </div>
+
+    <div class="popover-footer" id="pop-footer">
+      Último sinal recebido: --
+    </div>
+  </div>
+
+  <!-- Modal de Confirmação In-Page (Não bloqueado por navegadores em tela cheia) -->
+  <div class="tv-confirm-backdrop" id="tv-confirm-modal" onclick="if(event.target === this) closeConfirmModal()">
+    <div class="tv-confirm-card">
+      <div class="tv-confirm-icon" id="tv-modal-icon">🔄</div>
+      <h3 class="tv-confirm-title" id="tv-modal-title">Reiniciar Computador</h3>
+      <p class="tv-confirm-msg" id="tv-modal-msg">Tem certeza que deseja reiniciar esta máquina agora?</p>
+      <div class="tv-confirm-actions">
+        <button class="tv-confirm-btn cancel" id="tv-modal-btn-cancel" onclick="closeConfirmModal()">Cancelar</button>
+        <button class="tv-confirm-btn confirm" id="tv-modal-btn-confirm" onclick="confirmModalAction()">Sim, Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/tv.js"></script>
+</body>
+</html>

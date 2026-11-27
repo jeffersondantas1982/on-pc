@@ -1,0 +1,17 @@
+# Dependências Node.js
+node_modules/
+
+# Banco de dados local, configurações de ambiente e cache de imagem
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/config.json
+data/wallpaper.jpg
+
+# Logs e arquivos temporários
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+delete
+start

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>On-PC | Monitoramento de Computadores da Rede</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖥️</text></svg>">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">🖥️</div>
+      <div>
+        <h1 class="brand-title">On-PC Monitor</h1>
+        <div class="brand-subtitle">Monitoramento de Computadores em Tempo Real</div>
+      </div>
+    </div>
+
+    <!-- Server LAN IP and Connection Status -->
+    <div class="header-center">
+      <div class="server-badge" onclick="copyToClipboard(document.getElementById('server-ip-badge').textContent)" title="Clique para copiar o IP do Servidor">
+        <span>🌐 Servidor:</span>
+        <strong id="server-ip-badge">Detectando...</strong>
+      </div>
+      <div class="server-badge">
+        <span id="socket-status-dot" class="pulse-indicator"></span>
+        <span id="socket-status-text">Conectando...</span>
+      </div>
+    </div>
+
+    <!-- Quick Action Buttons -->
+    <div class="header-actions">
+      <a href="/tv" target="_blank" class="btn btn-secondary" id="btn-open-tv" title="Abrir Modo TV / Totem em Tela Cheia" style="text-decoration: none;">
+        <span>📺</span> Modo TV
+      </a>
+      <button class="btn btn-secondary" onclick="openWallpaperModal()" id="btn-open-wallpaper" title="Padronizar Papel de Parede dos Computadores">
+        <span>🖼️</span> Papel de Parede
+      </button>
+      <button class="btn btn-primary" onclick="openModal('modal-agent')" id="btn-open-agent-modal">
+        <span>📥</span> Instalar nos Computadores
+      </button>
+      <button class="btn btn-secondary" onclick="openModal('modal-scan')" id="btn-open-scan">
+        <span>🔍</span> Varredura de Rede
+      </button>
+      <button class="btn btn-secondary" onclick="openNetworkModal()" id="btn-open-network" title="Porta do servidor, IP e faixa da rede">
+        <span>⚙️</span> Rede / Porta
+      </button>
+      <button class="btn btn-icon" id="btn-toggle-sound" title="Alertas Sonoros">
+        🔔
+      </button>
+      <button class="btn btn-icon" id="btn-toggle-theme" title="Alternar Tema">
+        ☀️
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="container">
+    
+    <!-- Top Statistics Grid (Clean & Focused on Computers) -->
+    <section class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+      <div class="stat-card">
+        <div class="stat-icon icon-blue">🖥️</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Total de Computadores</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon icon-green">🟢</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-online" style="color: #10b981;">0</div>
+          <div class="stat-label">Computadores Ligados</div>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon icon-red">🔴</div>
+        <div class="stat-info">
+          <div class="stat-value" id="stat-offline" style="color: #ef4444;">0</div>
+          <div class="stat-label">Computadores Desligados</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters, Search & View Controls -->
+    <section class="controls-bar">
+      <!-- Filter Tabs -->
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all">
+          Todos os Micros <span class="badge-count" id="badge-all">0</span>
+        </button>
+        <button class="filter-tab" data-filter="online">
+          🟢 Ligados <span class="badge-count" id="badge-online">0</span>
+        </button>
+        <button class="filter-tab" data-filter="offline">
+          🔴 Desligados <span class="badge-count" id="badge-offline">0</span>
+        </button>
+      </div>
+
+      <!-- Search, Sector Filter & Layout Toggle -->
+      <div class="controls-right">
+        <!-- Search Input -->
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="input-search" placeholder="Buscar por Nome do Micro, IP, Usuário, Setor...">
+        </div>
+
+        <!-- Sector Dropdown -->
+        <select id="select-department" class="select-filter">
+          <option value="all">🏢 Todos os Setores</option>
+        </select>
+
+        <!-- Sort Dropdown -->
+        <select id="select-sort" class="select-filter">
+          <option value="status">Ordenar por Status</option>
+          <option value="name">Ordenar por Nome</option>
+          <option value="ip">Ordenar por IP</option>
+          <option value="cpu">Maior Uso de CPU</option>
+          <option value="last_seen">Último Sinal</option>
+        </select>
+
+        <!-- View Mode: Grid or Table -->
+        <div class="view-toggle">
+          <button class="view-btn active" id="btn-view-grid" title="Visualização em Cards">
+            🔲
+          </button>
+          <button class="view-btn" id="btn-view-table" title="Visualização em Tabela">
+            📋
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Computers Container -->
+    <section id="computers-container" class="devices-grid">
+      <!-- Dynamically filled by JavaScript -->
+    </section>
+
+  </main>
+
+  <!-- ==============================================================
+       MODAL 1: EDITAR COMPUTADOR
+       ============================================================== -->
+  <div class="modal-backdrop" id="modal-edit-pc">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">✏️ Detalhes do Computador</h3>
+        <button class="action-btn" onclick="closeModal('modal-edit-pc')">✕</button>
+      </div>
+      <form id="form-edit-pc">
+        <input type="hidden" id="edit-pc-id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Nome Amigável / Identificação</label>
+            <input type="text" id="edit-pc-name" class="form-input" placeholder="Ex: Recepção - Terminal 01">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Nome do Micro na Rede (Hostname)</label>
+            <input type="text" id="edit-pc-hostname" class="form-input" disabled style="opacity: 0.7;">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Setor / Departamento</label>
+            <input type="text" id="edit-pc-dept" class="form-input" placeholder="Ex: Financeiro, TI, Vendas, RH, Recepção">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Anotações / Observações</label>
+            <textarea id="edit-pc-notes" class="form-input" rows="2" placeholder="Observações sobre este computador"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-edit-pc')">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==============================================================
+       MODAL 2: INSTALAR AGENTE NOS COMPUTADORES
+       ============================================================== -->
+  <div class="modal-backdrop" id="modal-agent">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 class="modal-title">📥 Instalar o Agente nos Computadores</h3>
+        <button class="action-btn" onclick="closeModal('modal-agent')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); font-size: 0.9rem;">
+          O agente é 100% nativo em PowerShell, consome menos de 15MB de RAM e roda <strong>silenciosamente em segundo plano</strong> como tarefa do sistema Windows.
+        </p>
+
+        <!-- Method 1: Local / Network Share -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1.1rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #34d399; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            📁 Opção 1: Instalador em 1 Clique (.bat) - Windows 7 / 8 / 10 / 11
+          </h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.85rem;">
+            Compatível com qualquer versão do Windows (incluindo <strong>Windows 7 SP1 nativo</strong> sem necessidade de instalar .NET 4). Basta dar botão direito no arquivo e escolher <strong>"Executar como Administrador"</strong>.
+          </p>
+          <div style="display: flex; gap: 0.75rem;">
+            <a href="/download/install.bat" class="btn btn-primary" style="font-size: 0.88rem;">
+              ⬇️ Baixar install-agent.bat
+            </a>
+          </div>
+        </div>
+
+        <!-- Method 2: Remote 1-liner -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1.1rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #38bdf8; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            ⚡ Opção 2: Comando Universal no PowerShell (Windows 7 / 8 / 10 / 11)
+          </h4>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+            Abra o PowerShell como Administrador e cole (funciona em PowerShell 2.0 do Win 7 até PowerShell 7):
+          </p>
+          <div class="code-block" id="agent-modal-cmd" onclick="copyToClipboard(this.textContent)" title="Clique para copiar">
+            [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://172.17.27.208:3000/download/install.ps1') | iex
+          </div>
+        </div>
+
+        <!-- Method Win7: Dedicated Windows 7 Agent -->
+        <div style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: var(--radius-sm); padding: 1.1rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #f59e0b; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            🪟 Agente Próprio para Windows 7 (PowerShell 2.0 / .NET 3.5 Nativo)
+          </h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+            Especialmente otimizado para o <strong>Windows 7 SP1 (32 e 64 bits)</strong>. 100% nativo WMI, sem dependências externas, não usa cmdlets modernos e sem falsos positivos.
+          </p>
+          <div style="margin-bottom: 0.75rem;">
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 600;">
+              Comando de 1 clique no PowerShell do Windows 7 (como Administrador):
+            </p>
+            <div class="code-block" id="agent-win7-cmd" style="border-color: rgba(245, 158, 11, 0.5);" onclick="copyToClipboard(this.textContent)" title="Clique para copiar">
+              [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://172.17.27.208:3000/download/install-win7.ps1') | iex
+            </div>
+          </div>
+          <div style="display: flex; gap: 0.75rem;">
+            <a href="/download/install-win7.bat" class="btn btn-secondary" style="font-size: 0.85rem; border-color: rgba(245, 158, 11, 0.4); color: #fbbf24;">
+              ⬇️ Baixar install-win7.bat
+            </a>
+          </div>
+        </div>
+
+        <!-- Method 2B: 1-Click Update & WoL Enabler -->
+        <div style="background: var(--bg-card); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: var(--radius-sm); padding: 1.1rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #10b981; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            🔄 Atualizar Máquinas Já Instaladas, Wake-on-LAN e Papel de Parede
+          </h4>
+          <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+            Para computadores já monitorados (como <strong>UHPV59 / ANDRÉ-CPD</strong> ou micros Windows 7), abra o PowerShell como Administrador e cole:
+          </p>
+          <div class="code-block" style="border-color: rgba(16, 185, 129, 0.4);" onclick="copyToClipboard(this.textContent)" title="Clique para copiar">
+            [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://172.17.27.208:3000/update') | iex
+          </div>
+        </div>
+
+        <!-- Method 3: Active Directory GPO -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1.1rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: #a78bfa; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            🏢 Opção 3: Distribuição em Massa para os 80 PCs (Active Directory GPO)
+          </h4>
+          <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.4;">
+            Coloque o <code>install-agent.bat</code> em um compartilhamento de rede da sua empresa e vincule na GPO em <em>Scripts de Inicialização do Computador</em>. Todas as máquinas se cadastrarão automaticamente ao ligar!
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-agent')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VARREDURA DE REDE + INSTALAÇÃO REMOTA -->
+  <div class="modal-backdrop" id="modal-scan">
+    <div class="modal-content" style="max-width: 760px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🔍 Varredura de Rede e Instalação Remota</h3>
+        <button class="action-btn" onclick="closeModal('modal-scan')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); font-size: 0.88rem;">
+          Procura micros Windows ativos na faixa de IP (portas 445/135). Selecione os que ainda não têm o agente e instale remotamente.
+        </p>
+
+        <form id="form-scan" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: end;">
+          <div class="form-group">
+            <label class="form-label">IP inicial</label>
+            <input type="text" id="scan-start" class="form-input" value="172.17.27.1" placeholder="172.17.27.1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">IP final</label>
+            <input type="text" id="scan-end" class="form-input" value="172.17.27.254" placeholder="172.17.27.254" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-run-scan">Varrer Rede</button>
+        </form>
+
+        <div style="background: rgba(255,255,255,0.06); height: 6px; border-radius: 3px; overflow: hidden; margin-top: 0.5rem;">
+          <div id="scan-bar" style="height: 100%; width: 0%; background: #3b82f6; transition: width 0.2s;"></div>
+        </div>
+        <div id="scan-status" style="font-size: 0.82rem; color: var(--text-dim); margin-bottom: 0.5rem;">Clique em Varrer Rede para listar os computadores ativos.</div>
+
+        <div id="scan-results" style="max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem;"></div>
+
+        <form id="form-deploy" autocomplete="off" style="border-top: 1px solid var(--border-color); padding-top: 1rem; display: none;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: end;">
+            <div class="form-group">
+              <label class="form-label">Usuário Administrador</label>
+              <input type="text" id="deploy-user" class="form-input" value="administrador" autocomplete="off" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Senha de Rede</label>
+              <input type="password" id="deploy-pass" class="form-input" placeholder="Senha do administrador" autocomplete="new-password" required>
+            </div>
+            <button type="submit" class="btn btn-primary" id="btn-run-deploy">🚀 Instalar nos Selecionados</button>
+          </div>
+          <div id="deploy-status" style="font-size: 0.82rem; color: var(--text-dim); margin-top: 0.6rem;"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-scan')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PADRONIZAÇÃO DE PAPEL DE PAREDE CORPORATIVO -->
+  <div class="modal-backdrop" id="modal-wallpaper">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 class="modal-title">🖼️ Papel de Parede Corporativo</h3>
+        <button class="action-btn" onclick="closeModal('modal-wallpaper')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;">
+          Padronize a imagem de fundo de todos os computadores da empresa. O agente On-PC baixa e aplica a imagem imediatamente no Windows, sem necessidade de reinicialização.
+        </p>
+
+        <!-- Toggle Switch -->
+        <div style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between;">
+          <div>
+            <div style="font-weight: 700; font-size: 0.95rem; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
+              <span>🌐</span> Ativar Padronização Automática
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+              Quando ativo, novos computadores e agentes conectados receberão este papel de parede.
+            </div>
+          </div>
+          <label class="switch" style="position: relative; display: inline-block; width: 48px; height: 26px; margin: 0;">
+            <input type="checkbox" id="wp-enable-toggle" style="opacity: 0; width: 0; height: 0;">
+            <span class="slider round"></span>
+          </label>
+        </div>
+
+        <!-- Desktop Screen Mockup Preview -->
+        <div class="wp-monitor-wrapper">
+          <div class="wp-monitor-screen" id="wp-preview-screen">
+            <img id="wp-preview-img" src="/download/wallpaper.jpg" alt="Preview do Papel de Parede">
+            <!-- Overlay taskbar simulation -->
+            <div class="wp-mock-taskbar">
+              <div class="wp-mock-start">🪟</div>
+              <div class="wp-mock-icons">
+                <span class="wp-mock-icon"></span>
+                <span class="wp-mock-icon"></span>
+                <span class="wp-mock-icon"></span>
+              </div>
+              <div class="wp-mock-tray">12:00</div>
+            </div>
+          </div>
+          <div class="wp-monitor-stand"></div>
+          <div class="wp-monitor-base"></div>
+        </div>
+
+        <!-- Controls: Upload & Style -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+          <div class="form-group">
+            <label class="form-label">Estilo de Enquadramento</label>
+            <select id="wp-style-select" class="form-input">
+              <option value="Fill">Preencher Tela (Recomendado)</option>
+              <option value="Fit">Ajustar Proporção (Fit)</option>
+              <option value="Stretch">Esticar (Stretch)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Trocar Imagem (JPG ou PNG)</label>
+            <input type="file" id="wp-file-input" accept="image/jpeg,image/png,image/webp" class="form-input" style="padding: 0.45rem 0.6rem; font-size: 0.85rem;">
+          </div>
+        </div>
+
+        <!-- Network Sync Status -->
+        <div id="wp-sync-status-box" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: var(--radius-sm); padding: 0.85rem 1rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem;">
+          <div>
+            <span style="color: #60a5fa; font-weight: 600;">Status na Rede:</span>
+            <span id="wp-sync-count" style="color: var(--text-main); margin-left: 0.4rem;">Calculando sincronização...</span>
+          </div>
+          <div id="wp-version-badge" style="font-size: 0.75rem; color: var(--text-dim); background: rgba(255,255,255,0.06); padding: 0.2rem 0.5rem; border-radius: 4px;">
+            Versão: 1
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('modal-wallpaper')">Fechar</button>
+        <div style="display: flex; gap: 0.6rem;">
+          <button type="button" class="btn btn-secondary" id="btn-save-wp-settings">Salvar Configuração</button>
+          <button type="button" class="btn btn-primary" id="btn-apply-all-wp" style="background: linear-gradient(135deg, #10b981, #059669);">
+            🚀 Aplicar em Todos os PCs
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIGURAÇÃO DE REDE / PORTA / DESCOBERTA DE AGENTES -->
+  <div class="modal-backdrop" id="modal-network">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ Rede, Porta e Descoberta de Agentes</h3>
+        <button class="action-btn" onclick="closeModal('modal-network')">✕</button>
+      </div>
+      <form id="form-network" autocomplete="off">
+        <div class="modal-body">
+          <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.5;">
+            Ao levar o servidor para outra rede, configure aqui a faixa de IPs. O servidor avisa todos os micros da faixa
+            e os agentes instalados passam a se reportar para ele automaticamente, mesmo que o IP ou a porta do servidor tenham mudado.
+          </p>
+
+          <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label class="form-label">Porta do servidor</label>
+              <input type="number" id="net-port" class="form-input" min="1" max="65535" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">IP do servidor nesta rede</label>
+              <select id="net-server-ip" class="form-input"></select>
+            </div>
+          </div>
+          <div id="net-port-warning" style="display:none; font-size: 0.8rem; color: #f59e0b;"></div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: end;">
+            <div class="form-group">
+              <label class="form-label">Faixa da rede — IP inicial</label>
+              <input type="text" id="net-range-start" class="form-input" placeholder="192.168.0.1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">IP final</label>
+              <input type="text" id="net-range-end" class="form-input" placeholder="192.168.0.254">
+            </div>
+            <button type="button" class="btn btn-secondary" id="btn-net-suggest" title="Preencher com a rede atual do servidor">🪄 Rede atual</button>
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--text-main); cursor: pointer;">
+            <input type="checkbox" id="net-auto-announce">
+            Procurar agentes automaticamente a cada 60 segundos
+          </label>
+
+          <div id="net-info" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: var(--radius-sm); padding: 0.85rem 1rem; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
+            Carregando...
+          </div>
+        </div>
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-network')">Fechar</button>
+          <div style="display: flex; gap: 0.6rem;">
+            <button type="button" class="btn btn-secondary" id="btn-net-announce">📡 Procurar agentes agora</button>
+            <button type="submit" class="btn btn-primary" id="btn-net-save">💾 Salvar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/scan.js"></script>
+  <script src="/js/network.js"></script>
+</body>
+</html>
