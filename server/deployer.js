@@ -64,17 +64,27 @@ async function installRemote(ip, username, password, serverUrl) {
 
       // Copia agent.ps1 com URL do servidor injetada
       fs.writeFileSync(path.join(dir, 'agent.ps1'), readAgentFile('agent.ps1', serverUrl), 'utf8');
+
+      // Se a máquina usa agente dedicado Windows 7, atualiza agent-win7.ps1 também
+      const isWin7Agent = fs.existsSync(path.join(dir, 'agent-win7.ps1'));
+      if (isWin7Agent) {
+        fs.writeFileSync(path.join(dir, 'agent-win7.ps1'), readAgentFile('agent-win7.ps1', serverUrl), 'utf8');
+      }
+
       // Remove servidor descoberto anteriormente (passa a valer o desta instalação)
       try { fs.unlinkSync(path.join(dir, 'server.txt')); } catch (e) {}
+      try { fs.unlinkSync(path.join(dir, 'baked.txt')); } catch (e) {}
 
-      // Copia OnPcAgent.exe (serviço compilado nativo)
-      const exeSource = path.join(__dirname, '..', 'agent', 'OnPcAgent.exe');
+      // Copia o binário de serviço compatível (Win7 se já usava Win7, senão padrão)
+      const exeName = (isWin7Agent && fs.existsSync(path.join(dir, 'OnPcAgent-Win7.exe')))
+        ? 'OnPcAgent-Win7.exe'
+        : 'OnPcAgent.exe';
+      const exeSource = path.join(__dirname, '..', 'agent', exeName);
       if (fs.existsSync(exeSource)) {
         try {
-          fs.copyFileSync(exeSource, path.join(dir, 'OnPcAgent.exe'));
+          fs.copyFileSync(exeSource, path.join(dir, exeName));
         } catch (eLocked) {
-          // Se já existir e estiver em uso, o binário já está no micro
-          console.log(`[Deployer] OnPcAgent.exe já presente em ${ip}`);
+          console.log(`[Deployer] ${exeName} já presente em ${ip}`);
         }
       }
 
@@ -82,7 +92,8 @@ async function installRemote(ip, username, password, serverUrl) {
       try {
         const startupDir = path.join(unc, 'ProgramData', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup');
         if (fs.existsSync(startupDir)) {
-          const startupBat = '@echo off\r\nstart /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\\OnPcAgent\\agent.ps1"\r\n';
+          const psFile = isWin7Agent ? 'agent-win7.ps1' : 'agent.ps1';
+          const startupBat = `@echo off\r\nstart /b powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\\OnPcAgent\\${psFile}"\r\n`;
           fs.writeFileSync(path.join(startupDir, 'OnPcAgent.cmd'), startupBat, 'ascii');
         }
       } catch (e) {
@@ -95,12 +106,17 @@ async function installRemote(ip, username, password, serverUrl) {
     }
 
     // 4. Cria e inicia o Serviço Nativo do Windows via sc.exe remoto
+    const serviceExe = fs.existsSync(path.join(unc, 'OnPcAgent', 'OnPcAgent-Win7.exe')) &&
+      fs.existsSync(path.join(unc, 'OnPcAgent', 'agent-win7.ps1'))
+      ? 'OnPcAgent-Win7.exe'
+      : 'OnPcAgent.exe';
+
     await run('sc.exe', ['\\\\' + ip, 'stop', SERVICE_NAME]);
     await run('sc.exe', ['\\\\' + ip, 'delete', SERVICE_NAME]);
 
     const created = await run('sc.exe', [
       '\\\\' + ip, 'create', SERVICE_NAME,
-      'binPath=', REMOTE_DIR + '\\OnPcAgent.exe',
+      'binPath=', REMOTE_DIR + '\\' + serviceExe,
       'start=', 'auto',
       'DisplayName=', 'On-PC Monitor Agent'
     ]);
@@ -112,11 +128,22 @@ async function installRemote(ip, username, password, serverUrl) {
 
     const started = await run('sc.exe', ['\\\\' + ip, 'start', SERVICE_NAME]);
     if (!started.ok && !/1056|já está em execução/i.test(started.out)) {
-      // Se start demorar ou der pendente, o serviço ainda inicia pelo Windows
       steps.push('serviço inicializando');
     } else {
       steps.push('agente ativo');
     }
+
+    // 5. Redundância para Windows 11: cria e inicia Tarefa Agendada SYSTEM (OnPcAgentTask)
+    // Caso o Windows Defender bloqueie OnPcAgent.exe, o powershell.exe assinado pela Microsoft
+    // garante monitoramento + liberação no Defender + aplicação do papel de parede.
+    const psTarget = fs.existsSync(path.join(unc, 'OnPcAgent', 'agent-win7.ps1')) ? 'agent-win7.ps1' : 'agent.ps1';
+    const taskCmd = `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${REMOTE_DIR}\\${psTarget}"`;
+    await run('schtasks.exe', [
+      '/s', ip, '/u', user, '/p', password,
+      '/create', '/tn', 'OnPcAgentTask', '/tr', taskCmd,
+      '/sc', 'ONSTART', '/ru', 'SYSTEM', '/f'
+    ]);
+    await run('schtasks.exe', ['/s', ip, '/u', user, '/p', password, '/run', '/tn', 'OnPcAgentTask']);
 
     return { ip, ok: true, steps };
   } catch (err) {

@@ -1,14 +1,23 @@
-# 🖥️ On-PC Monitor — Monitoramento e Gerenciamento Corporativo de Computadores em Tempo Real
+# 🖥️ On-PC Monitor v2.3 — Monitoramento e Gerenciamento Corporativo de Computadores em Tempo Real
 
-> **Desenvolvedor:** **Jefferson Carvalho Dantas**  
+> **Autor / Desenvolvedor:** **Jefferson Carvalho Dantas** — ORCID: [0000-0002-1446-3896](https://orcid.org/0000-0002-1446-3896)  
+> **Implantação em Produção:** **Hospital Presidente Vargas — Departamento de Informática (SUS)**  
 > **Repositório Oficial:** [github.com/jeffersondantas1982/on-pc](https://github.com/jeffersondantas1982/on-pc)
 
+![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue?style=for-the-badge)
+![Foco SUS](https://img.shields.io/badge/Foco-Hospitais%20e%20Unidades%20do%20SUS-009739?style=for-the-badge)
 ![Windows 7 a 11](https://img.shields.io/badge/Windows-7%20%7C%208%20%7C%2010%20%7C%2011%20%7C%20Server-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-Express%20%2B%20Socket.io-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20High%20Performance-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![PowerShell & WMI](https://img.shields.io/badge/Agente-100%25%20Nativo%20Windows%20(WMI%20%2B%20Win32)-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
+<!-- Após vincular a release v2.3.0 ao Zenodo, substitua XXXXXXX pelo número do seu DOI e descomente a linha abaixo:
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+-->
 
-O **On-PC Monitor** é uma plataforma corporativa completa, ultra-leve e em tempo real para **monitorar, descobrir, ligar remotamente (Wake-on-LAN), reiniciar, desligar, implantar agentes em massa e padronizar o papel de parede** de dezenas ou centenas de computadores Windows em uma rede local (LAN), incluindo um **Modo TV / Totem** dedicado para NOC, CPD e centros de suporte de TI.
+O **On-PC Monitor** é uma plataforma web **gratuita e de código aberto**, ultra-leve e em tempo real para **monitorar, descobrir, ligar remotamente (Wake-on-LAN), reiniciar, desligar, implantar agentes em massa, migrar servidores e padronizar o papel de parede** de dezenas ou centenas de computadores Windows em uma rede local (LAN), incluindo um **Modo TV / Totem** dedicado para NOC, CPD e centros de suporte de TI.
+
+> [!NOTE]
+> **Contexto no SUS:** Implantado e validado em ambiente real pelo **Departamento de Informática do Hospital Presidente Vargas**, o sistema foi disponibilizado sob licença **MIT** para que outros hospitais públicos, ambulatórios, policlínicas e equipes de TI do **Sistema Único de Saúde (SUS)** possam implantá-lo localmente sem custos de licenciamento ou nuvem — inclusive em parques heterogêneos que ainda mantêm estações com Windows 7 SP1 ao lado de Windows 10 e 11.
 
 ---
 
@@ -46,7 +55,7 @@ Um dos maiores diferenciais técnicos do **On-PC Monitor** é que o seu agente *
 ## ✨ Lista Completa de Funcionalidades
 
 ### 📊 1. Monitoramento em Tempo Real (Painel Web)
-* **Status Instantâneo (🟢 Ligado / 🔴 Desligado):** Os agentes enviam um *heartbeat* a cada **15 segundos**. Caso um computador pare de responder por **45 segundos**, o monitor ([server/monitor.js](file:///c:/Users/Administrador/Desktop/On-pc/server/monitor.js)) marca a máquina como **Desligada** e notifica todos os painéis abertos via **WebSockets (Socket.io)**.
+* **Status Instantâneo (🟢 Ligado / 🔴 Desligado):** Os agentes enviam um *heartbeat* a cada **15 segundos**. Caso um computador pare de responder por **45 segundos**, o monitor ([server/monitor.js](server/monitor.js)) marca a máquina como **Desligada** e notifica todos os painéis abertos via **WebSockets (Socket.io)**.
 * **Métricas Completas por Máquina:**
   * Nome amigável editável, Hostname real, Setor/Departamento e Anotações;
   * Endereço IPv4 e Endereço Físico MAC;
@@ -71,26 +80,29 @@ Um dos maiores diferenciais técnicos do **On-PC Monitor** é que o seu agente *
 * **🛠️ Reconfigurar WoL e Atualizar Agente Remotamente:** Comandos dedicados (`enable_wol` e `update`) enviados pela fila de *heartbeat* + auto-atualização silenciosa a cada ~7 minutos (qualquer melhoria no `agent.ps1` do servidor é absorvida automaticamente por todos os PCs da rede).
 
 ### 🔍 4. Varredura Inteligente de Rede e Instalação Remota em Massa
-* **Scanner Multi-Camada ([server/scanner.js](file:///c:/Users/Administrador/Desktop/On-pc/server/scanner.js)):**
+* **Scanner Multi-Camada ([server/scanner.js](server/scanner.js)):**
   1. **Fase 1 (Alta velocidade):** Testa 50 IPs simultaneamente combinando `ping` ICMP + portas TCP `445` (SMB) e `135` (RPC).
   2. **Fase 2 (Tabela ARP):** Lê a tabela ARP local para capturar computadores na mesma sub-rede que tenham firewall bloqueando ping e portas.
   3. **Fase 2b (Reteste calmo):** Revalida portas SMB/RPC com timeout estendido para máquinas mais lentas.
   4. **Fase 3 (Identificação):** Resolve o nome da máquina via **NetBIOS (`nbtstat -A`)** e **DNS Reverso**, cruzando com o banco SQLite para indicar quais micros já possuem o agente ativo e quais ainda não possuem.
-* **Deploy Remoto em Massa ([server/deployer.js](file:///c:/Users/Administrador/Desktop/On-pc/server/deployer.js)):**
+* **Deploy Remoto em Massa ([server/deployer.js](server/deployer.js)):**
   * Selecione dezenas de computadores encontrados na varredura, informe o usuário e senha de administrador da rede (usados **apenas em memória** durante a operação e limpos imediatamente) e clique em **🚀 Instalar nos Selecionados**.
   * O servidor instala e inicia o serviço `OnPcAgent` remotamente em paralelo com barra de progresso ao vivo.
 
-### 🖼️ 5. Padronização de Papel de Parede Corporativo
-* Faça upload de qualquer imagem (`JPG`, `PNG` ou `WEBP`) direto pelo painel, escolha o enquadramento (**Preencher / Fill**, **Ajustar / Fit** ou **Esticar / Stretch**) com pré-visualização em um mockup de monitor e aplique em **todos os computadores da empresa com 1 clique**.
+### 🖼️ 5. Padronização de Papel de Parede Corporativo e Exceção Local
+* Faça upload de qualquer imagem (`JPG`, `PNG` ou `WEBP`) direto pelo painel, escolha o enquadramento (**Preencher / Fill**, **Ajustar / Fit** ou **Esticar / Stretch**) com pré-visualização em um mockup de monitor e aplique em **todos os computadores da instituição com 1 clique**.
 * O painel acompanha em tempo real quantos computadores da rede já estão sincronizados com a versão atual do papel de parede.
+* **Exceção Local por Máquina (`agent/meu-wallpaper.bat`):** Permite configurar em estações específicas (como equipamentos de diagnóstico, TVs de painel ou direções) um papel de parede exclusivo ou fundo sólido limpo (`C:\OnPcAgent\wallpaper.ignore`), mantendo o monitoramento ativo sem sobrescrever o fundo local — com opção de restaurar o padrão corporativo a qualquer momento.
 
-### ⚙️ 6. Troca de Porta do Node, Configuração de Faixa de IP e Autodescoberta de Rede
-Ideal para quando o servidor muda de porta, troca de IP ou é levado para **outra rede / filial**:
+### ⚙️ 6. Troca de Porta, Autodescoberta, Adoção de Órfãos e Migração de Servidor (v2.3)
+Ideal para quando o servidor muda de porta, troca de IP ou é migrado para **outro equipamento / outra rede**:
 * **Troca de Porta pelo Painel (`⚙️ Rede / Porta`):** Altere a porta HTTP do servidor Node.js a qualquer momento. O servidor verifica se a nova porta está livre, salva em `data/config.json`, reinicia automaticamente e redireciona o navegador para a nova porta.
 * **Seleção de Placa de Rede / IP do Servidor:** Permite modo **Automático** ou fixar uma interface específica em servidores com múltiplas placas de rede.
 * **Configuração de Faixa de IP e Reconhecimento Automático dos Agentes (UDP `41234` / `41235`):**
   * Ao configurar a faixa de IP da rede (ou clicar em **🪄 Rede atual** / **📡 Procurar agentes agora**), o servidor anuncia seu endereço atualizado (`ONPC_SERVER|<serverId>|<url>`) para todos os IPs da faixa na porta UDP `41235`.
   * Os computadores com o agente instalado escutam esse anúncio (ou buscam o servidor via broadcast na porta UDP `41234` quando perdem conexão), validam a identidade única do servidor (`serverId`) em `/api/agent/hello`, gravam o novo endereço em `C:\OnPcAgent\server.txt` e voltam a ficar **🟢 Ligados** em segundos — **sem precisar reinstalar o agente em nenhum computador**.
+* **Adoção de Agentes Órfãos:** Caso o servidor anterior seja desligado definitivamente ou substituído, o novo servidor pode adotar automaticamente os agentes existentes na rede.
+* **🚚 Migração Automática para Outro Servidor:** Informe a URL do novo servidor (ex.: `http://192.168.1.20:5000`) direto no painel para redirecionar todas as estações conectadas — inclusive agentes antigos e Windows 7 — sem visitar nenhuma máquina.
 
 ---
 
@@ -122,6 +134,40 @@ flowchart TB
     API <--> DB
     API <-->|"Socket.io (Tempo Real)"| DASH & TV
 ```
+
+---
+
+## 💻 Requisitos Mínimos de Hardware, Software e Rede
+
+### Servidor On-PC (CPD / Informática)
+| Item | Mínimo | Recomendado |
+| :--- | :--- | :--- |
+| **Processador** | Dual-Core 2.0 GHz | Quad-Core (Intel i3/i5 ou equivalente) |
+| **Memória RAM** | 2 GB | 4 GB ou superior |
+| **Armazenamento** | 300 MB livres | 1 GB livre (SSD recomendado para SQLite WAL) |
+| **Sistema Operacional** | Windows 10 / 11 ou Windows Server | Windows 10/11 Pro ou Windows Server 2019/2022 |
+| **Runtime** | [Node.js](https://nodejs.org/) v18 LTS ou superior | Node.js v20 LTS |
+
+### Estações Monitoradas e Painel TV
+* **Computadores Clientes:** Qualquer PC com **Windows 7 SP1, 8, 8.1, 10, 11 ou Windows Server** (consumo típico do agente: `< 15 MB` de RAM, sem instalação de runtimes extras).
+* **Painel TV / NOC:** Smart TV com navegador moderno ou computador/TV Box conectado via HDMI em tela cheia (`F11`).
+
+### Portas de Rede Local (LAN)
+| Porta / Protocolo | Finalidade |
+| :--- | :--- |
+| **TCP `3000`** *(configurável)* | Painel Web, WebSockets (Socket.IO), Heartbeat HTTP e downloads dinâmicos dos instaladores. |
+| **UDP `41234` / `41235`** | Autodescoberta automática de IP/porta e anúncio entre servidor e agentes na sub-rede. |
+| **UDP `7` e `9`** *(saída/broadcast)* | Envio de *Magic Packets* para Wake-on-LAN (ligar computadores remotamente). |
+| **TCP `445` / `135`** *(opcional)* | Varredura de rede SMB/RPC e instalação remota em massa via `C$` e `sc.exe`. |
+
+---
+
+## 🔒 Segurança e Boas Práticas em Ambiente Hospitalar (Rede Local / LGPD)
+
+* **Operação 100% em Rede Local:** Nenhum dado de hardware, inventário ou status trafega para servidores externos ou nuvem de terceiros; o banco `data/monitor.db` (SQLite) permanece integralmente dentro da unidade de saúde.
+* **Zero Coleta de Dados Assistenciais/Pacientes:** O agente coleta exclusivamente telemetria técnica da estação (hostname, IP, MAC, CPU, RAM, disco, temperatura, uptime e nome de sessão do Windows), sem capturar telas, teclas, prontuários ou dados sensíveis de pacientes.
+* **Credenciais Efêmeras no Deploy Remoto:** Usuário e senha administrativos usados na instalação em massa via SMB são mantidos apenas em memória durante o envio e descartados imediatamente após a conclusão.
+* **Acesso Restrito ao CPD:** Recomenda-se restringir o acesso à porta web do servidor (`3000` ou porta configurada) no firewall/VLAN apenas às estações da equipe de Informática/TI e à TV do NOC/CPD.
 
 ---
 
@@ -170,7 +216,7 @@ Abra o PowerShell como **Administrador** no computador cliente e cole o comando 
 *(Para máquinas Windows 7 SP1, você também pode usar a rota dedicada `/download/install-win7.ps1` ou `/win7`).*
 
 ### Método 4: Implantação em Massa via GPO (Active Directory)
-* Coloque o `install-agent.bat` baixado do seu servidor em uma pasta compartilhada na rede (ex.: `\\SERVIDOR\NetLogon\`) e vincule em **Configuração do Computador → Diretivas → Configurações do Windows → Scripts (Inicialização/Encerramento) → Inicialização**. Veja o guia detalhado em [agent/deploy-gpo.md](file:///c:/Users/Administrador/Desktop/On-pc/agent/deploy-gpo.md).
+* Coloque o `install-agent.bat` baixado do seu servidor em uma pasta compartilhada na rede (ex.: `\\SERVIDOR\NetLogon\`) e vincule em **Configuração do Computador → Diretivas → Configurações do Windows → Scripts (Inicialização/Encerramento) → Inicialização**. Veja o guia detalhado em [agent/deploy-gpo.md](agent/deploy-gpo.md).
 
 ---
 
@@ -228,6 +274,7 @@ On-pc/
 │   ├── install-agent.bat       # Instalador Universal em 1 clique (.bat)
 │   ├── install-win7.bat        # Instalador Windows 7 em 1 clique (.bat)
 │   ├── update.ps1              # Atualizador rápido + ativador de Wake-on-LAN
+│   ├── meu-wallpaper.bat       # Exceção local de papel de parede por máquina (wallpaper.ignore)
 │   ├── uninstall-agent.bat     # Desinstalador completo do agente
 │   └── deploy-gpo.md           # Guia de distribuição via Active Directory (GPO)
 │
@@ -239,8 +286,37 @@ On-pc/
 
 ---
 
-## 👨‍💻 Autor e Desenvolvedor
+## 📚 Como Citar este Software
 
-Desenvolvido por **Jefferson Carvalho Dantas**  
-🔗 GitHub: [@jeffersondantas1982](https://github.com/jeffersondantas1982)  
-📦 Repositório do Projeto: [https://github.com/jeffersondantas1982/on-pc](https://github.com/jeffersondantas1982/on-pc)
+Se você utilizar ou adaptar o **On-PC Monitor** em seu hospital, departamento de informática ou trabalho acadêmico, utilize a referência abaixo (também disponível no botão **"Cite this repository"** do GitHub via [`CITATION.cff`](CITATION.cff)):
+
+### Padrão ABNT (NBR 6023:2018)
+> DANTAS, Jefferson Carvalho. **On-PC Monitor**: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS). Versão 2.3.0. São Luís: Hospital Presidente Vargas; Zenodo, 2026. Software. Disponível em: https://github.com/jeffersondantas1982/on-pc. DOI: `https://doi.org/10.5281/zenodo.XXXXXXX` *(substituir após emissão do DOI no Zenodo)*.
+
+### BibTeX
+```bibtex
+@software{dantas_2026_on_pc,
+  author       = {Dantas, Jefferson Carvalho},
+  title        = {{On-PC Monitor: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS)}},
+  version      = {2.3.0},
+  year         = {2026},
+  publisher    = {Zenodo},
+  url          = {https://github.com/jeffersondantas1982/on-pc},
+  doi          = {10.5281/zenodo.XXXXXXX}
+}
+```
+
+---
+
+## 👨‍💻 Autor e Contexto Institucional
+
+- **Autor e Desenvolvedor:** Jefferson Carvalho Dantas — ORCID: [0000-0002-1446-3896](https://orcid.org/0000-0002-1446-3896)
+- **Implantação em Produção:** Departamento de Informática — Hospital Presidente Vargas (SUS)
+- **GitHub:** [@jeffersondantas1982](https://github.com/jeffersondantas1982)
+- **Repositório do Projeto:** [https://github.com/jeffersondantas1982/on-pc](https://github.com/jeffersondantas1982/on-pc)
+
+---
+
+## ⚖️ Licença
+
+Este projeto é distribuído sob a licença **MIT** — veja o arquivo [LICENSE](LICENSE) para detalhes. Qualquer hospital ou unidade do SUS pode instalar, utilizar e adaptar o software livremente, mantendo os créditos de autoria.

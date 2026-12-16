@@ -23,7 +23,7 @@ Se você tem acesso de administrador aos micros via rede:
 
 Execute no PowerShell (ou via PDQ Deploy / PsExec):
 ```powershell
-irm http://172.17.27.208:3000/download/install.ps1 | iex
+irm http://IP_DO_SERVIDOR:3000/download/install.ps1 | iex
 ```
 Isso baixa e instala o agente instantaneamente em segundo plano.
 
@@ -31,6 +31,6 @@ Isso baixa e instala o agente instantaneamente em segundo plano.
 
 ## 📁 Opção 3: Pen Drive ou Pasta Compartilhada (Rede Simples sem Domínio)
 Se você não tem Active Directory:
-1. Coloque o arquivo `install-agent.bat` em uma pasta compartilhada na rede (ex: `\\172.17.27.208\Publico`).
+1. Coloque o arquivo `install-agent.bat` em uma pasta compartilhada na rede (ex: `\\SERVIDOR\Publico`).
 2. Em cada micro, basta abrir o compartilhamento, clicar com o **botão direito em `install-agent.bat`** e selecionar **"Executar como Administrador"**.
 3. O script roda em 3 segundos, fecha sozinho e a máquina já aparece verde 🟢 no painel!

@@ -238,11 +238,22 @@ function Set-DesktopWallpaperWin7($imageUrl, $style) {
             Set-ItemProperty -Path "HKCU:\Control Panel\Desktop" -Name TileWallpaper -Value $tileVal -Force -ErrorAction SilentlyContinue
         } catch {}
 
-        # Todos os perfis ativos (HKEY_USERS)
+        # Todos os perfis ativos (HKEY_USERS) + remover politica antiga que bloqueia wallpaper
         try {
             Get-ChildItem -Path "Registry::HKEY_USERS" -ErrorAction SilentlyContinue | 
                 Where-Object { $_.PSChildName -match '^S-1-5-21-' -and $_.PSChildName -notmatch '_Classes$' } | 
                 ForEach-Object {
+                    $pKey = "Registry::HKEY_USERS\$($_.PSChildName)\Software\Microsoft\Windows\CurrentVersion\Policies\System"
+                    if (Test-Path $pKey) {
+                        try {
+                            $oldPolImg = (Get-ItemProperty -Path $pKey -Name "Wallpaper" -ErrorAction SilentlyContinue).Wallpaper
+                            if ($oldPolImg -and $oldPolImg -match '^[A-Za-z]:\\.+\.(jpg|jpeg|png|bmp)$' -and $oldPolImg -notmatch '^C:\\Windows\\' -and ($oldPolImg -ne $destFile)) {
+                                Copy-Item -Path $destFile -Destination $oldPolImg -Force -ErrorAction SilentlyContinue
+                            }
+                        } catch {}
+                        Remove-ItemProperty -Path $pKey -Name "Wallpaper" -ErrorAction SilentlyContinue
+                        Remove-ItemProperty -Path $pKey -Name "WallpaperStyle" -ErrorAction SilentlyContinue
+                    }
                     $uKey = "Registry::HKEY_USERS\$($_.PSChildName)\Control Panel\Desktop"
                     if (Test-Path $uKey) {
                         Set-ItemProperty -Path $uKey -Name Wallpaper -Value $destFile -Force -ErrorAction SilentlyContinue
@@ -272,6 +283,7 @@ $ServerId = "__ONPC_SERVER_ID__"
 $DiscoveryPort = 41234
 $AgentListenPort = 41235
 $ServerFile = "C:\OnPcAgent\server.txt"
+$BakedFile = "C:\OnPcAgent\baked.txt"
 $BakedServerUrl = $ServerUrl
 $script:FailCount = 0
 $script:SavedServerUrl = $null
@@ -296,31 +308,36 @@ function Save-ServerUrl($url) {
     } catch {}
 }
 
-function Test-IdAccepted($id) {
+function Test-IdAccepted($id, $allowAny) {
+    if ($allowAny) { return $true }
     # Agente sem ID gravado aceita qualquer servidor On-PC
     if ($ServerId -notmatch '^[0-9a-f]{16}$') { return $true }
     return ($id -eq $ServerId)
 }
 
-function Parse-Announce($text) {
+function Parse-Announce($text, $allowAny) {
     if ($text -match '^ONPC_SERVER\|([0-9a-zA-Z]*)\|(https?://\S+/api/heartbeat)\s*$') {
         $id = $matches[1]
         $url = $matches[2]
-        if (Test-IdAccepted $id) { return $url }
+        if (Test-IdAccepted $id $allowAny) { return $url }
     }
     return $null
 }
 
-function Test-OnPcServer($heartbeatUrl) {
-    # Confirma via HTTP que a URL e realmente o servidor On-PC deste agente
+function Test-OnPcServer($heartbeatUrl, $allowAny) {
+    # Confirma via HTTP que a URL e realmente um servidor On-PC valido
     try {
         $base = $heartbeatUrl -replace '/api/heartbeat/?$', ''
         $wcT = New-Object System.Net.WebClient
         $wcT.Proxy = $null
         $txt = $wcT.DownloadString("$base/api/agent/hello")
         $wcT.Dispose()
-        if ($txt -match '"serverId"\s*:\s*"([^"]+)"') {
-            return (Test-IdAccepted $matches[1])
+        if ($txt -match '"app"\s*:\s*"on-pc"') {
+            if ($allowAny) { return $true }
+            if ($txt -match '"serverId"\s*:\s*"([^"]+)"') {
+                return (Test-IdAccepted $matches[1] $false)
+            }
+            return $true
         }
     } catch {}
     return $false
@@ -374,8 +391,8 @@ function Find-ServerByBroadcast {
             try {
                 $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
                 $data = $udp.Receive([ref]$ep)
-                $url = Parse-Announce ([System.Text.Encoding]::ASCII.GetString($data))
-                if ($url -and (Test-OnPcServer $url)) { return $url }
+                $url = Parse-Announce ([System.Text.Encoding]::ASCII.GetString($data)) $true
+                if ($url -and (Test-OnPcServer $url $true)) { return $url }
             } catch { break }
         }
     } catch {
@@ -385,12 +402,12 @@ function Find-ServerByBroadcast {
     return $null
 }
 
-# Chamado quando o heartbeat falha: tenta URL original e depois broadcast
+# Chamado quando o heartbeat falha: tenta URL original e depois broadcast (aceita novo servidor se o antigo caiu)
 function Invoke-ServerDiscovery {
     $script:FailCount++
     if ($script:FailCount -lt 2) { return }
     $found = $null
-    if ($BakedServerUrl -ne $script:ServerUrl -and (Test-OnPcServer $BakedServerUrl)) { $found = $BakedServerUrl }
+    if ($BakedServerUrl -ne $script:ServerUrl -and (Test-OnPcServer $BakedServerUrl $true)) { $found = $BakedServerUrl }
     if (-not $found) { $found = Find-ServerByBroadcast }
     if ($found) {
         Set-ActiveServer $found "descoberta automatica"
@@ -428,8 +445,9 @@ function Wait-Interval($seconds) {
             $script:Listener.Client.ReceiveTimeout = $remaining
             $ep = New-Object System.Net.IPEndPoint([System.Net.IPAddress]::Any, 0)
             $data = $script:Listener.Receive([ref]$ep)
-            $url = Parse-Announce ([System.Text.Encoding]::ASCII.GetString($data))
-            if ($url -and $url -ne $script:ServerUrl -and (Test-OnPcServer $url)) {
+            $orphaned = ($script:FailCount -ge 2)
+            $url = Parse-Announce ([System.Text.Encoding]::ASCII.GetString($data)) $orphaned
+            if ($url -and $url -ne $script:ServerUrl -and (Test-OnPcServer $url $true)) {
                 Set-ActiveServer $url "anuncio de $($ep.Address)"
                 $script:FailCount = 0
                 return
@@ -441,11 +459,21 @@ function Wait-Interval($seconds) {
     }
 }
 
-# Servidor descoberto anteriormente tem prioridade sobre o gravado no script
-$savedUrl = Read-SavedServer
-if ($savedUrl) {
-    $ServerUrl = $savedUrl
-    $script:SavedServerUrl = $savedUrl
+# Se o script foi atualizado/migrado para um novo servidor, limpa o server.txt antigo e usa o novo
+$prevBaked = ""
+try { if (Test-Path $BakedFile) { $prevBaked = ([System.IO.File]::ReadAllText($BakedFile)).Trim() } } catch {}
+if ($prevBaked -ne $BakedServerUrl) {
+    try { Remove-Item -Path $ServerFile -Force -ErrorAction SilentlyContinue } catch {}
+    try {
+        if (-not (Test-Path "C:\OnPcAgent")) { New-Item -ItemType Directory -Path "C:\OnPcAgent" -Force | Out-Null }
+        [System.IO.File]::WriteAllText($BakedFile, $BakedServerUrl)
+    } catch {}
+} else {
+    $savedUrl = Read-SavedServer
+    if ($savedUrl) {
+        $ServerUrl = $savedUrl
+        $script:SavedServerUrl = $savedUrl
+    }
 }
 Enable-DiscoveryFirewall
 Start-AnnounceListener
@@ -484,8 +512,9 @@ while ($true) {
         $timeStr = [DateTime]::Now.ToString('HH:mm:ss')
         Write-Host "[$timeStr] Heartbeat OK | Host: $($payload.hostname) | IP: $($payload.ip) | RAM: $($payload.memory_usage)%" -ForegroundColor Green
 
-        # Sincronização do Papel de Parede
-        if ($resp -and $resp["wallpaper"] -and $resp["wallpaper"]["enabled"]) {
+        # Sincronização do Papel de Parede (respeita exceção local C:\OnPcAgent\wallpaper.ignore)
+        $ignoreWp = Test-Path "C:\OnPcAgent\wallpaper.ignore"
+        if (-not $ignoreWp -and $resp -and $resp["wallpaper"] -and $resp["wallpaper"]["enabled"]) {
             $wpUrl = [string]$resp["wallpaper"]["url"]
             $wpVer = [string]$resp["wallpaper"]["version"]
             $wpStyle = [string]$resp["wallpaper"]["style"]
@@ -525,8 +554,19 @@ while ($true) {
                 $wcUp.Dispose()
                 if ($newCode -and $newCode.Length -gt 1000) {
                     Set-Content -Path $selfFile -Value $newCode -Encoding UTF8 -Force
+                    try { Remove-Item -Path $ServerFile -Force -ErrorAction SilentlyContinue } catch {}
                     exit 0
                 }
+            }
+        }
+
+        # Fallback de migracao direta caso o servidor informe redirect_url
+        if ($resp) {
+            $redir = $null
+            try { $redir = [string]$resp["redirect_url"] } catch {}
+            if (-not $redir) { try { $redir = [string]$resp.redirect_url } catch {} }
+            if ($redir -and $redir -match '^https?://\S+/api/heartbeat$' -and $redir -ne $script:ServerUrl) {
+                Set-ActiveServer $redir "migracao do servidor"
             }
         }
     }

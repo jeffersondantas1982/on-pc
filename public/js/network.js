@@ -32,6 +32,29 @@
     } else {
       warn.style.display = 'none';
     }
+
+    renderMigration();
+  }
+
+  function renderMigration(live) {
+    var box = el('net-migrate-status');
+    var stopBtn = el('btn-net-migrate-stop');
+    var input = el('net-migrate-url');
+    if (!box) return;
+    var migrateTo = live ? live.migrateTo : (current && current.migrateTo);
+    var count = live ? live.count : ((current && current.migratedCount) || 0);
+    if (migrateTo) {
+      if (input && !input.value) input.value = migrateTo;
+      box.style.display = 'block';
+      box.innerHTML = '🚚 <strong>Migração ativa para ' + escapeHtml(migrateTo) + '</strong> — ' +
+        '<strong>' + count + '</strong> computador(es) já redirecionado(s).' +
+        (live && live.lastHost ? ' (Último: ' + escapeHtml(live.lastHost) + ')' : '') +
+        '<div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.25rem;">Deixe este servidor antigo rodando até que todos os micros apareçam online no novo servidor.</div>';
+      if (stopBtn) stopBtn.style.display = 'inline-flex';
+    } else {
+      box.style.display = 'none';
+      if (stopBtn) stopBtn.style.display = 'none';
+    }
   }
 
   function fillForm(data) {
@@ -40,6 +63,10 @@
     el('net-range-start').value = data.rangeStart || '';
     el('net-range-end').value = data.rangeEnd || '';
     el('net-auto-announce').checked = data.autoAnnounce !== false;
+    var adoptEl = el('net-adopt-agents');
+    if (adoptEl) adoptEl.checked = data.adoptAgents !== false;
+    var migInput = el('net-migrate-url');
+    if (migInput) migInput.value = data.migrateTo || '';
 
     var sel = el('net-server-ip');
     var opts = ['<option value="">Automático (' + escapeHtml(data.effectiveIp) + ')</option>'];
@@ -129,7 +156,8 @@
         serverIp: el('net-server-ip').value,
         rangeStart: el('net-range-start').value.trim(),
         rangeEnd: el('net-range-end').value.trim(),
-        autoAnnounce: el('net-auto-announce').checked
+        autoAnnounce: el('net-auto-announce').checked,
+        adoptAgents: el('net-adopt-agents') ? el('net-adopt-agents').checked : true
       };
       var res = await fetch('/api/settings/network', {
         method: 'POST',
@@ -197,22 +225,86 @@
     }
   }
 
+  async function startMigration(force) {
+    var input = el('net-migrate-url');
+    var targetUrl = (input ? input.value : '').trim();
+    if (!targetUrl) {
+      showToast('Informe o endereço do novo servidor (ex.: http://192.168.1.20:5000)', 'error');
+      return;
+    }
+    var btn = el('btn-net-migrate');
+    btn.disabled = true;
+    try {
+      var res = await fetch('/api/settings/migrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUrl: targetUrl, force: !!force })
+      });
+      var data = await res.json();
+      if (!res.ok) {
+        if (data.unreachable && !force) {
+          if (confirm(data.error + '\n\nDeseja ativar a migração mesmo assim?')) {
+            btn.disabled = false;
+            return startMigration(true);
+          }
+          return;
+        }
+        throw new Error(data.error || 'Falha ao ativar migração');
+      }
+      fillForm(data.settings);
+      showToast('🚚 Migração ativada! Os agentes conectados estão sendo redirecionados para ' + data.settings.migrateTo, 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function stopMigration() {
+    var btn = el('btn-net-migrate-stop');
+    btn.disabled = true;
+    try {
+      var res = await fetch('/api/settings/migrate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUrl: '' })
+      });
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Falha ao cancelar migração');
+      fillForm(data.settings);
+      showToast('Migração automática desativada.', 'success');
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     var form = el('form-network');
     if (!form) return;
     form.addEventListener('submit', save);
     el('btn-net-suggest').addEventListener('click', suggest);
     el('btn-net-announce').addEventListener('click', announceNow);
+    if (el('btn-net-migrate')) el('btn-net-migrate').addEventListener('click', function () { startMigration(false); });
+    if (el('btn-net-migrate-stop')) el('btn-net-migrate-stop').addEventListener('click', stopMigration);
 
     // Faixa padrão da varredura vem da configuração
     load().catch(function () {});
 
-    // Outro painel trocou a porta
+    // Outro painel trocou a porta ou migração em progresso
     (function bind() {
       if (typeof state === 'undefined' || !state.socket) return setTimeout(bind, 300);
       state.socket.on('server_restarting', function (info) {
         showToast('Servidor mudando para a porta ' + info.port + '...', 'success');
         waitAndRedirect(window.location.protocol + '//' + window.location.hostname + ':' + info.port + '/', 0);
+      });
+      state.socket.on('migration_progress', function (info) {
+        if (current) {
+          current.migrateTo = info.migrateTo;
+          current.migratedCount = info.count;
+        }
+        renderMigration(info);
       });
     })();
   });

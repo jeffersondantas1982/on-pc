@@ -29,6 +29,8 @@ echo.
 
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%" >nul 2>&1
 if exist "%INSTALL_DIR%\server.txt" del /f /q "%INSTALL_DIR%\server.txt" >nul 2>&1
+if exist "%INSTALL_DIR%\baked.txt" del /f /q "%INSTALL_DIR%\baked.txt" >nul 2>&1
+if exist "%INSTALL_DIR%\wp_engine.ver" del /f /q "%INSTALL_DIR%\wp_engine.ver" >nul 2>&1
 
 :: 3. Configurar Exclusão do Windows Defender + Wake-on-LAN + Otimizações de Rede
 echo [*] Configurando permissões do Windows Defender e Wake-on-LAN...

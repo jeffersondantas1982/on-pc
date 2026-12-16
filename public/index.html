@@ -229,7 +229,7 @@
             Abra o PowerShell como Administrador e cole (funciona em PowerShell 2.0 do Win 7 até PowerShell 7):
           </p>
           <div class="code-block" id="agent-modal-cmd" onclick="copyToClipboard(this.textContent)" title="Clique para copiar">
-            [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://172.17.27.208:3000/download/install.ps1') | iex
+            [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://192.168.1.10:3000/download/install.ps1') | iex
           </div>
         </div>
 
@@ -246,7 +246,7 @@
               Comando de 1 clique no PowerShell do Windows 7 (como Administrador):
             </p>
             <div class="code-block" id="agent-win7-cmd" style="border-color: rgba(245, 158, 11, 0.5);" onclick="copyToClipboard(this.textContent)" title="Clique para copiar">
-              [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://172.17.27.208:3000/download/install-win7.ps1') | iex
+              [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://192.168.1.10:3000/download/install-win7.ps1') | iex
             </div>
           </div>
           <div style="display: flex; gap: 0.75rem;">
@@ -262,10 +262,10 @@
             🔄 Atualizar Máquinas Já Instaladas, Wake-on-LAN e Papel de Parede
           </h4>
           <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.6rem;">
-            Para computadores já monitorados (como <strong>UHPV59 / ANDRÉ-CPD</strong> ou micros Windows 7), abra o PowerShell como Administrador e cole:
+            Para computadores já monitorados (inclusive máquinas com agentes anteriores ou Windows 7), abra o PowerShell como Administrador e cole:
           </p>
           <div class="code-block" style="border-color: rgba(16, 185, 129, 0.4);" onclick="copyToClipboard(this.textContent)" title="Clique para copiar">
-            [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://172.17.27.208:3000/update') | iex
+            [System.Net.ServicePointManager]::SecurityProtocol = 3072 -bor 768 -bor 192 -bor 48; (New-Object System.Net.WebClient).DownloadString('http://192.168.1.10:3000/update') | iex
           </div>
         </div>
 
@@ -301,11 +301,11 @@
         <form id="form-scan" style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: end;">
           <div class="form-group">
             <label class="form-label">IP inicial</label>
-            <input type="text" id="scan-start" class="form-input" value="172.17.27.1" placeholder="172.17.27.1" required>
+            <input type="text" id="scan-start" class="form-input" value="192.168.1.1" placeholder="192.168.1.1" required>
           </div>
           <div class="form-group">
             <label class="form-label">IP final</label>
-            <input type="text" id="scan-end" class="form-input" value="172.17.27.254" placeholder="172.17.27.254" required>
+            <input type="text" id="scan-end" class="form-input" value="192.168.1.254" placeholder="192.168.1.254" required>
           </div>
           <button type="submit" class="btn btn-primary" id="btn-run-scan">Varrer Rede</button>
         </form>
@@ -467,8 +467,34 @@
             Procurar agentes automaticamente a cada 60 segundos
           </label>
 
+          <label style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--text-main); cursor: pointer;">
+            <input type="checkbox" id="net-adopt-agents">
+            Adotar agentes órfãos de outro servidor (quando o servidor antigo estiver desligado)
+          </label>
+
           <div id="net-info" style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: var(--radius-sm); padding: 0.85rem 1rem; font-size: 0.8rem; color: var(--text-muted); line-height: 1.5;">
             Carregando...
+          </div>
+
+          <!-- Migração automática para outro servidor (IP / Porta) -->
+          <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 0.25rem;">
+            <div style="font-weight: 700; font-size: 0.92rem; color: #f59e0b; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 0.45rem;">
+              <span>🚚</span> Migrar Agentes para Outro Servidor
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.65rem; line-height: 1.45;">
+              Trocou o On-PC de servidor ou porta (ex.: de <code>192.168.1.10:3000</code> para <code>192.168.1.20:5000</code>)?
+              Informe o novo endereço abaixo. Cada computador conectado receberá o novo destino automaticamente em segundos — <strong>sem precisar atualizar máquina por máquina</strong> (funciona inclusive em agentes antigos e Windows 7).
+            </p>
+            <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem; align-items: center;">
+              <input type="text" id="net-migrate-url" class="form-input" placeholder="http://192.168.1.20:5000">
+              <button type="button" class="btn btn-primary" id="btn-net-migrate" style="background: linear-gradient(135deg, #f59e0b, #d97706); white-space: nowrap;">
+                🚀 Migrar Agentes
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-net-migrate-stop" style="display: none; white-space: nowrap;">
+                ✖️ Parar
+              </button>
+            </div>
+            <div id="net-migrate-status" style="display: none; margin-top: 0.6rem; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.8rem; color: var(--text-main);"></div>
           </div>
         </div>
         <div class="modal-footer" style="justify-content: space-between;">

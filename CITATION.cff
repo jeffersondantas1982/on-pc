@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "Se você utilizar ou adaptar o On-PC Monitor em seu hospital, unidade de saúde ou pesquisa acadêmica, por favor cite este software conforme abaixo."
+title: "On-PC Monitor: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS)"
+type: software
+version: "2.3.0"
+date-released: "2026-12-16"
+license: MIT
+repository-code: "https://github.com/jeffersondantas1982/on-pc"
+url: "https://github.com/jeffersondantas1982/on-pc"
+abstract: >-
+  Plataforma web de código aberto para monitoramento em tempo real, inventário de hardware,
+  Wake-on-LAN, desligamento/reinício remoto, varredura de rede, deploy remoto em massa via SMB,
+  padronização de papel de parede corporativo e autodescoberta/migração automática de agentes
+  em estações Windows (7 SP1 a 11 e Server), utilizando 100% recursos nativos do sistema
+  operacional (WMI, PowerShell, Win32 API e serviços nativos). Implantado em produção no
+  Departamento de Informática do Hospital Presidente Vargas e disponibilizado sob licença MIT
+  para replicação gratuita em hospitais, ambulatórios e CPDs do Sistema Único de Saúde (SUS).
+keywords:
+  - "Sistema Único de Saúde (SUS)"
+  - "infraestrutura hospitalar de TI"
+  - "monitoramento de computadores"
+  - "Wake-on-LAN"
+  - "WMI"
+  - "PowerShell"
+  - "software livre"
+  - "Node.js"
+  - "SQLite"
+  - "Hospital Presidente Vargas"
+authors:
+  - family-names: "Dantas"
+    given-names: "Jefferson Carvalho"
+    orcid: "https://orcid.org/0000-0002-1446-3896"
+    affiliation: "Hospital Presidente Vargas (Departamento de Informática)"

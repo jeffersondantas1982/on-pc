@@ -21,6 +21,8 @@ if (-not (Test-Path $InstallDir)) {
 }
 # Remove servidor descoberto anteriormente (passa a valer o desta atualizacao)
 Remove-Item -Path (Join-Path $InstallDir "server.txt") -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $InstallDir "baked.txt") -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $InstallDir "wp_engine.ver") -Force -ErrorAction SilentlyContinue
 
 # 2. Configurar exclusões do Windows Defender para evitar falso-positivo
 Write-Host "[1/5] Configurando permissoes e exclusoes de seguranca..." -ForegroundColor Yellow

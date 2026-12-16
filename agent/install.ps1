@@ -14,6 +14,8 @@ if (-not (Test-Path $InstallDir)) {
 }
 # Remove servidor descoberto anteriormente (passa a valer o desta instalacao)
 Remove-Item -Path (Join-Path $InstallDir "server.txt") -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $InstallDir "baked.txt") -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $InstallDir "wp_engine.ver") -Force -ErrorAction SilentlyContinue
 
 $ServerUrl = "http://172.17.27.208:3000"
 $AgentFile = Join-Path $InstallDir "agent.ps1"
@@ -99,6 +101,8 @@ try {
 # 9. Iniciar o processo em segundo plano imediatamente se o serviço não foi iniciado
 $svcStatus = Get-Service -Name "OnPcAgent" -ErrorAction SilentlyContinue
 if (-not $svcStatus -or $svcStatus.Status -ne 'Running') {
+    try { & schtasks /run /tn "OnPcAgentTask" 2>&1 | Out-Null } catch {}
+    Start-Sleep -Milliseconds 500
     if (Test-Path $ExeFile) {
         Start-Process $ExeFile -WindowStyle Hidden -ErrorAction SilentlyContinue
     } else {

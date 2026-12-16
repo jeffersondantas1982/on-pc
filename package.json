@@ -1,7 +1,7 @@
 {
   "name": "on-pc",
-  "version": "2.2.0",
-  "description": "Sistema corporativo de monitoramento, gerenciamento remoto, Wake-on-LAN, deploy SMB e padronização de computadores Windows em tempo real utilizando 100% recursos nativos do Windows.",
+  "version": "2.3.0",
+  "description": "Sistema aberto de monitoramento, gerenciamento remoto, Wake-on-LAN, deploy SMB, migração automática de agentes e padronização de computadores Windows em tempo real para hospitais, unidades do SUS e CPDs.",
   "scripts": {
     "start": "node server/index.js",
     "dev": "node --watch server/index.js"
@@ -11,6 +11,10 @@
     "url": "https://github.com/jeffersondantas1982/on-pc.git"
   },
   "keywords": [
+    "sus",
+    "saude-publica",
+    "hospital",
+    "cpd",
     "network-monitor",
     "windows-agent",
     "wmi",

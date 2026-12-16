@@ -1,0 +1,28 @@
+{
+  "title": "On-PC Monitor: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS)",
+  "upload_type": "software",
+  "description": "<p>O <strong>On-PC Monitor (v2.3.0)</strong> é uma plataforma web de código aberto para monitoramento em tempo real, inventário de recursos (CPU, RAM, Disco, temperatura e uptime), acionamento remoto (Wake-on-LAN, reinício e desligamento), varredura inteligente de rede, implantação remota em massa (SMB/SCM), padronização de papel de parede corporativo, painel Modo TV/NOC e autodescoberta/migração automática de agentes em computadores Windows (Windows 7 SP1 até Windows 11 e Windows Server).</p><p>Projetado para operar 100% em rede local utilizando exclusivamente recursos nativos do Windows (WMI, PowerShell, Win32 API e Serviço Nativo .NET) com backend em Node.js, Express, Socket.IO e SQLite WAL, dispensa licenças proprietárias ou serviços em nuvem.</p><p><em>Implantado em produção no Departamento de Informática do Hospital Presidente Vargas e disponibilizado sob licença MIT para adoção gratuita por outros hospitais, ambulatórios e departamentos de TI do Sistema Único de Saúde (SUS).</em></p>",
+  "creators": [
+    {
+      "name": "Dantas, Jefferson Carvalho",
+      "affiliation": "Hospital Presidente Vargas (Departamento de Informática)",
+      "orcid": "0000-0002-1446-3896"
+    }
+  ],
+  "access_right": "open",
+  "license": "MIT",
+  "language": "por",
+  "version": "2.3.0",
+  "keywords": [
+    "Sistema Único de Saúde (SUS)",
+    "Infraestrutura de TI Hospitalar",
+    "Monitoramento de Computadores",
+    "Gerenciamento Remoto",
+    "Wake-on-LAN",
+    "WMI",
+    "PowerShell",
+    "Software Livre",
+    "Node.js",
+    "Hospital Presidente Vargas"
+  ]
+}

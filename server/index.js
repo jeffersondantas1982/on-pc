@@ -17,6 +17,8 @@ const Discovery = require('./discovery');
 
 // Fila de comandos remotos pendentes para envio via Heartbeat
 const pendingCommands = new Map(); // key: HOSTNAME_UPPER -> { action: 'restart' | 'shutdown', createdAt: Date.now() }
+// Registro de computadores que já receberam ordem de migração para outro servidor
+const migratedHosts = new Map(); // key: HOSTNAME_UPPER -> { hostname, ip, at }
 
 const app = express();
 const server = http.createServer(app);
@@ -58,16 +60,32 @@ function getRealServerUrl(req) {
   return `http://${host}`;
 }
 
+// Quando há migração ativa para outro servidor, os scripts baixados pelos agentes
+// já saem apontando para o novo servidor (URL + serverId de destino)
+function getAgentDownloadTarget(req) {
+  const cfg = config.get();
+  if (cfg.migrateTo) {
+    return {
+      serverUrl: cfg.migrateTo.replace(/\/+$/, ''),
+      serverId: cfg.migrateServerId || ''
+    };
+  }
+  return {
+    serverUrl: getRealServerUrl(req),
+    serverId: undefined
+  };
+}
+
 // ==========================================
 // AGENT DOWNLOADS FOR CLIENT COMPUTERS
 // ==========================================
 
 // 1. Standalone PowerShell Agent script
 app.get('/download/agent.ps1', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'agent.ps1');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="agent.ps1"');
   res.send(content);
@@ -75,10 +93,10 @@ app.get('/download/agent.ps1', (req, res) => {
 
 // 2. 1-Click Installer .bat
 app.get('/download/install.bat', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'install-agent.bat');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="install-agent.bat"');
   res.send(content);
@@ -86,10 +104,10 @@ app.get('/download/install.bat', (req, res) => {
 
 // 3. One-liner PowerShell installer
 app.get('/download/install.ps1', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'install.ps1');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.send(content);
 });
@@ -107,10 +125,10 @@ app.get('/download/OnPcAgent.exe', (req, res) => {
 
 // 5. One-liner PowerShell Updater (WoL enable + Agent update)
 function serveUpdateScript(req, res) {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'update.ps1');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.send(content);
 }
@@ -121,38 +139,38 @@ app.get('/update', serveUpdateScript);
 // DEDICATED WINDOWS 7 AGENT DOWNLOADS
 // ==========================================
 app.get('/download/agent-win7.ps1', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'agent-win7.ps1');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="agent-win7.ps1"');
   res.send(content);
 });
 
 app.get('/download/install-win7.bat', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'install-win7.bat');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="install-win7.bat"');
   res.send(content);
 });
 
 app.get('/download/install-win7.ps1', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'install-win7.ps1');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.send(content);
 });
 app.get('/win7', (req, res) => {
-  const serverUrl = getRealServerUrl(req);
+  const target = getAgentDownloadTarget(req);
   const filePath = path.join(__dirname, '..', 'agent', 'install-win7.ps1');
   let content = fs.readFileSync(filePath, 'utf8');
-  content = config.renderAgentScript(content, serverUrl);
+  content = config.renderAgentScript(content, target.serverUrl, target.serverId);
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.send(content);
 });
@@ -236,6 +254,28 @@ app.post('/api/heartbeat', (req, res) => {
       pendingCommands.delete(hostKey);
     }
 
+    // Se a migração para outro servidor estiver ativa, ordena atualização imediata do agente
+    // (compatível com 100% dos agentes já instalados — inclusive versões antigas e Win 7)
+    const cfg = config.get();
+    let redirectUrl = null;
+    if (cfg.migrateTo) {
+      const targetBase = cfg.migrateTo.replace(/\/+$/, '');
+      redirectUrl = `${targetBase}/api/heartbeat`;
+      commandToSend = 'update';
+      const isNew = !migratedHosts.has(hostKey);
+      migratedHosts.set(hostKey, { hostname, ip: clientIp, at: Date.now() });
+      if (isNew) {
+        db.addLog(computer.id, computer.name || hostname, 'config', `Ordem de migração enviada para ${targetBase}`);
+        io.emit('logs_updated', db.getRecentLogs(10));
+      }
+      io.emit('migration_progress', {
+        migrateTo: targetBase,
+        count: migratedHosts.size,
+        lastHost: computer.name || hostname,
+        lastIp: clientIp
+      });
+    }
+
     // Dados do papel de parede corporativo padronizado
     const wpSettings = db.getWallpaperSettings();
     const serverUrl = getRealServerUrl(req);
@@ -244,6 +284,7 @@ app.post('/api/heartbeat', (req, res) => {
       success: true,
       timestamp: Date.now(),
       command: commandToSend,
+      redirect_url: redirectUrl,
       wallpaper: wpSettings.enabled ? {
         enabled: true,
         version: wpSettings.version,
@@ -605,6 +646,10 @@ function networkSettingsPayload() {
     rangeStart: cfg.rangeStart || '',
     rangeEnd: cfg.rangeEnd || '',
     autoAnnounce: cfg.autoAnnounce !== false,
+    adoptAgents: cfg.adoptAgents !== false,
+    migrateTo: cfg.migrateTo || '',
+    migrateServerId: cfg.migrateServerId || '',
+    migratedCount: migratedHosts.size,
     interfaces,
     suggestedRange: suggestRange(effIface),
     discoveryPort: config.DISCOVERY_PORT,
@@ -654,7 +699,14 @@ app.post('/api/settings/network', async (req, res) => {
       await checkPortFree(port);
     }
 
-    config.update({ port, serverIp, rangeStart, rangeEnd, autoAnnounce: body.autoAnnounce !== false });
+    config.update({
+      port,
+      serverIp,
+      rangeStart,
+      rangeEnd,
+      autoAnnounce: body.autoAnnounce !== false,
+      adoptAgents: body.adoptAgents !== false
+    });
 
     db.addLog(null, 'Servidor', 'config',
       `Rede atualizada (Porta: ${port}, IP: ${serverIp || 'automático'}, Faixa: ${rangeStart ? rangeStart + ' - ' + rangeEnd : 'não definida'})`);
@@ -690,6 +742,97 @@ app.post('/api/discovery/announce', async (req, res) => {
     db.addLog(null, 'Servidor', 'config', `Procura de agentes enviada para ${result.targets} endereço(s)${result.range ? ' (' + result.range + ')' : ''}`);
     io.emit('logs_updated', db.getRecentLogs(10));
     res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
+// Migração automática de todos os agentes conectados para outro servidor On-PC
+async function probeRemoteServer(baseUrl) {
+  const tryFetch = async (urlPath) => {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 3500);
+    try {
+      const r = await fetch(`${baseUrl}${urlPath}`, { signal: ac.signal });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  const hello = await tryFetch('/api/agent/hello');
+  if (hello && hello.app === 'on-pc') {
+    return { reachable: true, serverId: hello.serverId || '' };
+  }
+  const info = await tryFetch('/api/server-info');
+  if (info && info.port) {
+    return { reachable: true, serverId: '' };
+  }
+  return { reachable: false, serverId: '' };
+}
+
+app.post('/api/settings/migrate', async (req, res) => {
+  try {
+    const body = req.body || {};
+    let raw = String(body.targetUrl || '').trim();
+
+    // Desativar migração
+    if (!raw) {
+      config.update({ migrateTo: '', migrateServerId: '' });
+      migratedHosts.clear();
+      db.addLog(null, 'Servidor', 'config', 'Migração automática de agentes desativada.');
+      io.emit('logs_updated', db.getRecentLogs(10));
+      io.emit('migration_progress', { migrateTo: '', count: 0 });
+      return res.json({ success: true, settings: networkSettingsPayload() });
+    }
+
+    if (!/^https?:\/\//i.test(raw)) raw = 'http://' + raw;
+    raw = raw.replace(/\/api\/heartbeat\/?$/i, '').replace(/\/+$/, '');
+
+    let parsed;
+    try {
+      parsed = new URL(raw);
+    } catch (e) {
+      return res.status(400).json({ error: 'Endereço do novo servidor inválido. Exemplo: http://192.168.1.20:5000' });
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) {
+      return res.status(400).json({ error: 'Use um endereço http://IP:PORTA válido' });
+    }
+    const targetUrl = `${parsed.protocol}//${parsed.host}`;
+
+    const ownPort = String(PORT);
+    const targetPort = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+    const ownIps = new Set(['localhost', '127.0.0.1', getLocalIp(), ...listInterfaces().map(i => i.address)]);
+    if (ownIps.has(parsed.hostname) && targetPort === ownPort) {
+      return res.status(400).json({ error: 'O endereço de destino é o mesmo deste servidor' });
+    }
+
+    const probe = await probeRemoteServer(targetUrl);
+    if (!probe.reachable && !body.force) {
+      return res.status(400).json({
+        unreachable: true,
+        error: `Não foi possível conectar em ${targetUrl}. Verifique se o novo servidor já está rodando e com a porta liberada no Firewall.`
+      });
+    }
+
+    config.update({ migrateTo: targetUrl, migrateServerId: probe.serverId || '' });
+    migratedHosts.clear();
+
+    db.addLog(null, 'Servidor', 'config', `Migração automática ativada: redirecionando agentes para ${targetUrl}`);
+    io.emit('logs_updated', db.getRecentLogs(10));
+    io.emit('migration_progress', { migrateTo: targetUrl, count: 0 });
+
+    // Anuncia imediatamente o novo servidor via UDP também
+    discovery.announce().catch(() => {});
+
+    res.json({
+      success: true,
+      reachable: probe.reachable,
+      targetServerId: probe.serverId || '',
+      settings: networkSettingsPayload()
+    });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -779,6 +922,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`📥 Download Agente:   http://${localIp}:${PORT}/download/install.bat`);
   console.log(`🔎 Faixa da Rede:     ${cfg.rangeStart ? cfg.rangeStart + ' - ' + cfg.rangeEnd : 'não configurada (use ⚙️ Rede no painel)'}`);
   console.log(`📢 Descoberta UDP:    ${config.DISCOVERY_PORT} (servidor) / ${config.AGENT_PORT} (agentes)`);
+  if (cfg.migrateTo) {
+    console.log(`🚚 MIGRAÇÃO ATIVA:    Redirecionando agentes para ${cfg.migrateTo}`);
+  }
   console.log('====================================================');
 
   monitor.start();

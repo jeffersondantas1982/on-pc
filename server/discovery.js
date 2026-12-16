@@ -6,9 +6,8 @@
  * 2. O servidor anuncia "ONPC_SERVER|<serverId>|<url heartbeat>" para todos os IPs
  *    da faixa configurada (porta UDP 41235 dos agentes) ao iniciar, ao trocar a
  *    porta/rede e periodicamente. Funciona inclusive entre sub-redes roteadas.
- *
- * O agente só aceita o anúncio se o serverId bater com o seu e confirma via HTTP
- * (/api/agent/hello) antes de trocar de servidor.
+ * 3. Quando `migrateTo` está ativo, este servidor anuncia o endereço do NOVO servidor
+ *    (com o serverId local para que seus próprios agentes aceitem a migração imediata).
  */
 const dgram = require('dgram');
 const config = require('./config');
@@ -25,12 +24,18 @@ class Discovery {
 
   heartbeatUrlFor(targetIp) {
     const cfg = config.get();
+    if (cfg.migrateTo) {
+      return `${cfg.migrateTo.replace(/\/+$/, '')}/api/heartbeat`;
+    }
     const ip = getServerIp(cfg.serverIp, targetIp);
     return `http://${ip}:${this.getPort()}/api/heartbeat`;
   }
 
   message(targetIp) {
-    return Buffer.from(`ONPC_SERVER|${config.get().serverId}|${this.heartbeatUrlFor(targetIp)}`, 'ascii');
+    const cfg = config.get();
+    // Durante migração, assina com o serverId local para que os agentes atuais aceitem imediatamente
+    const announceId = cfg.migrateTo ? cfg.serverId : cfg.serverId;
+    return Buffer.from(`ONPC_SERVER|${announceId}|${this.heartbeatUrlFor(targetIp)}`, 'ascii');
   }
 
   start() {
@@ -64,9 +69,12 @@ class Discovery {
   onMessage(buf, rinfo) {
     const text = buf.toString('ascii').trim();
     if (!text.startsWith('ONPC_DISCOVER')) return;
+    const cfg = config.get();
     const askedId = (text.split('|')[1] || '').trim();
-    // Agente de outro servidor On-PC: ignora
-    if (askedId && /^[0-9a-f]{16}$/.test(askedId) && askedId !== config.get().serverId) return;
+    // Se adoptAgents estiver desativado, ignora agentes com ID de outro servidor
+    if (cfg.adoptAgents === false && askedId && /^[0-9a-f]{16}$/.test(askedId) && askedId !== cfg.serverId) {
+      return;
+    }
     const reply = this.message(rinfo.address);
     this.socket.send(reply, 0, reply.length, rinfo.port, rinfo.address, () => {});
   }
