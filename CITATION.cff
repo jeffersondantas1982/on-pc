@@ -3,6 +3,7 @@ message: "Se você utilizar ou adaptar o On-PC Monitor em seu hospital, unidade 
 title: "On-PC Monitor: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS)"
 type: software
 version: "2.3.0"
+doi: "10.5281/zenodo.25303173"
 date-released: "2026-12-16"
 license: MIT
 repository-code: "https://github.com/jeffersondantas1982/on-pc"

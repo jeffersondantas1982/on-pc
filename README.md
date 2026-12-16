@@ -10,9 +10,7 @@
 ![Node.js](https://img.shields.io/badge/Node.js-Express%20%2B%20Socket.io-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
 ![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20High%20Performance-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![PowerShell & WMI](https://img.shields.io/badge/Agente-100%25%20Nativo%20Windows%20(WMI%20%2B%20Win32)-5391FE?style=for-the-badge&logo=powershell&logoColor=white)
-<!-- Após vincular a release v2.3.0 ao Zenodo, substitua XXXXXXX pelo número do seu DOI e descomente a linha abaixo:
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
--->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25303173.svg)](https://doi.org/10.5281/zenodo.25303173)
 
 O **On-PC Monitor** é uma plataforma web **gratuita e de código aberto**, ultra-leve e em tempo real para **monitorar, descobrir, ligar remotamente (Wake-on-LAN), reiniciar, desligar, implantar agentes em massa, migrar servidores e padronizar o papel de parede** de dezenas ou centenas de computadores Windows em uma rede local (LAN), incluindo um **Modo TV / Totem** dedicado para NOC, CPD e centros de suporte de TI.
 
@@ -291,7 +289,7 @@ On-pc/
 Se você utilizar ou adaptar o **On-PC Monitor** em seu hospital, departamento de informática ou trabalho acadêmico, utilize a referência abaixo (também disponível no botão **"Cite this repository"** do GitHub via [`CITATION.cff`](CITATION.cff)):
 
 ### Padrão ABNT (NBR 6023:2018)
-> DANTAS, Jefferson Carvalho. **On-PC Monitor**: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS). Versão 2.3.0. São Luís: Hospital Presidente Vargas; Zenodo, 2026. Software. Disponível em: https://github.com/jeffersondantas1982/on-pc. DOI: `https://doi.org/10.5281/zenodo.XXXXXXX` *(substituir após emissão do DOI no Zenodo)*.
+> DANTAS, Jefferson Carvalho. **On-PC Monitor**: Sistema Aberto de Monitoramento e Gerenciamento Corporativo de Computadores Windows em Tempo Real para Unidades de Saúde (SUS). Versão 2.3.0. São Luís: Hospital Presidente Vargas; Zenodo, 2026. Software. DOI: https://doi.org/10.5281/zenodo.25303173. Disponível em: https://github.com/jeffersondantas1982/on-pc.
 
 ### BibTeX
 ```bibtex
@@ -302,7 +300,7 @@ Se você utilizar ou adaptar o **On-PC Monitor** em seu hospital, departamento d
   year         = {2026},
   publisher    = {Zenodo},
   url          = {https://github.com/jeffersondantas1982/on-pc},
-  doi          = {10.5281/zenodo.XXXXXXX}
+  doi          = {10.5281/zenodo.25303173}
 }
 ```
 
